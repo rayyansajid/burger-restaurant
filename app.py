@@ -93,21 +93,29 @@ with tabs[0]:
                 # Header background
                 pdf.set_fill_color(255, 207, 75)
                 pdf.rect(0, 0, 210, 35, "F")
+                
 
                 # Logo placement
                 if LOGO_PATH.exists():
-                    pdf.image(str(LOGO_PATH), x=10, y=5, w=25)
+                    logo_width = 50  # width in mm
+                    page_width = pdf.w  # total page width
+                    x_position = (page_width - logo_width) / 2  # center it
+                    pdf.image(str(LOGO_PATH), x=x_position, y=0, w=logo_width)
+                    pdf.ln(logo_width / 2 + 5)  # add a bit of spacing below the logo
 
                 # Title beside logo
-                pdf.set_text_color(179, 62, 0)
-                pdf.set_font("Arial", "B", 22)
-                pdf.cell(0, 10, "Burger Corporation", ln=True, align="C")
-                pdf.set_font("Arial", "I", 11)
-                pdf.cell(0, 8, "Taste That Rules", ln=True, align="C")
-
-                pdf.ln(15)
                 pdf.set_text_color(0, 0, 0)
-                pdf.set_font("Arial", "", 12)
+                # pdf.set_font("Courier", "B", 22)
+                # pdf.cell(0, 10, "Burger Corporation", ln=True, align="C")
+                pdf.set_font("Courier", "I", 11)
+                pdf.cell(0, 8, "It's freaking Good...", ln=True, align="C")
+
+                # if LOGO_PATH.exists():
+                #     pdf.image(str(LOGO_PATH), x=150, y=28, w=50)
+
+                # pdf.ln(15)
+                pdf.set_text_color(0, 0, 0)
+                pdf.set_font("Courier", "", 12)
                 pdf.cell(0, 8, f"Receipt No: {receipt_no}", ln=True)
                 pdf.cell(0, 8, f"Customer: {customer_name}", ln=True)
                 pdf.cell(0, 8, f"Date: {date_str}", ln=True)
@@ -117,12 +125,12 @@ with tabs[0]:
                 pdf.line(10, pdf.get_y(), 200, pdf.get_y())
                 pdf.ln(8)
 
-                pdf.set_font("Arial", "B", 13)
+                pdf.set_font("Courier", "B", 13)
                 pdf.cell(90, 10, "Item", border="B")
                 pdf.cell(25, 10, "Qty", border="B", align="C")
                 pdf.cell(35, 10, "Price", border="B", align="C")
                 pdf.cell(35, 10, "Total", border="B", align="C", ln=True)
-                pdf.set_font("Arial", "", 12)
+                pdf.set_font("Courier", "", 12)
 
                 for k, v in selections.items():
                     pdf.cell(90, 8, k)
@@ -138,7 +146,7 @@ with tabs[0]:
                 pdf.cell(35, 8, f"{int(subtotal)}", align="R", ln=True)
                 pdf.cell(150, 8, "Delivery Fee:", align="R")
                 pdf.cell(35, 8, f"{int(delivery_fee)}", align="R", ln=True)
-                pdf.set_font("Arial", "B", 12)
+                pdf.set_font("Courier", "B", 12)
                 pdf.cell(150, 10, "Grand Total:", align="R")
                 pdf.cell(35, 10, f"{int(total)}", align="R", ln=True)
 
@@ -146,9 +154,9 @@ with tabs[0]:
                 pdf.set_draw_color(230, 230, 230)
                 pdf.line(10, pdf.get_y(), 200, pdf.get_y())
                 pdf.ln(5)
-                pdf.set_font("Arial", "I", 11)
+                pdf.set_font("Courier", "I", 11)
                 pdf.set_text_color(100, 100, 100)
-                pdf.cell(0, 10, "Thank you for dining with Burger Corporation!", ln=True, align="C")
+                pdf.cell(0, 10, "Thank you for ordering with Burger Corporation!", ln=True, align="C")
                 pdf.cell(0, 8, "Visit again for more delicious burgers!", ln=True, align="C")
 
                 file_path = f"receipt_{receipt_no}_{customer_name.replace(' ', '_')}.pdf"
