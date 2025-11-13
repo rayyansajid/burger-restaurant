@@ -4,11 +4,20 @@ from fpdf import FPDF
 from pathlib import Path
 from datetime import datetime
 
+LOGO_PATH = Path("BurgerCorp.png")
+
+@st.cache_resource
+def load_logo():
+    if LOGO_PATH.exists():
+        return str(LOGO_PATH)
+    return None
+
+CACHED_LOGO_PATH = load_logo()
+
 MENU_FILE = Path("menu.json")
 DEALS_FILE = Path("deals.json")
 RECEIPT_FILE = Path("receipt_counter.json")
 
-LOGO_PATH = Path("BurgerCorp.png")
 def load_data(file, default):
     if file.exists():
         return json.loads(file.read_text())
@@ -18,9 +27,19 @@ def load_data(file, default):
 def save_data(file, data):
     file.write_text(json.dumps(data, indent=2))
 
-menu = load_data(MENU_FILE, {})
-deals = load_data(DEALS_FILE, {})
-receipt_data = load_data(RECEIPT_FILE, {"count": 0})
+@st.cache_resource
+def load_all_data():
+    return (
+        load_data(MENU_FILE, {}),
+        load_data(DEALS_FILE, {}),
+        load_data(RECEIPT_FILE, {"count": 0})
+    )
+
+menu, deals, receipt_data = load_all_data()
+
+# menu = load_data(MENU_FILE, {})
+# deals = load_data(DEALS_FILE, {})
+# receipt_data = load_data(RECEIPT_FILE, {"count": 0})
 
 st.set_page_config(page_title="Burger Corporation", layout="wide")
 cols = st.columns(2)
@@ -96,11 +115,11 @@ with tabs[0]:
                 
 
                 # Logo placement
-                if LOGO_PATH.exists():
+                if CACHED_LOGO_PATH:
                     logo_width = 50  # width in mm
                     page_width = pdf.w  # total page width
                     x_position = (page_width - logo_width) / 2  # center it
-                    pdf.image(str(LOGO_PATH), x=x_position, y=0, w=logo_width)
+                    pdf.image(str(CACHED_LOGO_PATH), x=x_position, y=0, w=logo_width)
                     pdf.ln(logo_width / 2 + 5)  # add a bit of spacing below the logo
 
                 # Title beside logo
@@ -245,3 +264,34 @@ with tabs[1]:
             if colx2.button("Cancel Edit", use_container_width=True):
                 st.session_state.edit_item = None
                 st.rerun()
+with tabs[2]:
+    st.header("Deal Constructor")
+    if not menu:
+        st.info("Add items before creating a deal.")
+    else:
+        col1, col2 = st.columns([2, 1])
+        with col1:
+            deal_name = st.text_input("Deal Name")
+            deal_items = st.multiselect("Select Items", list(menu.keys()))
+        with col2:
+            deal_price = st.number_input("Deal Price ($)", min_value=0.0, step=0.5)
+
+        if st.button("Create Deal", use_container_width=True):
+            if not deal_name:
+                st.warning("Enter a deal name.")
+            elif not deal_items:
+                st.warning("Select items for the deal.")
+            elif deal_name in deals:
+                st.warning("Deal already exists.")
+            else:
+                deals[deal_name] = {"items": deal_items, "price": deal_price}
+                save_data(DEALS_FILE, deals)
+                st.success(f"Deal '{deal_name}' created successfully.")
+                st.rerun()
+        if deals:
+            st.subheader("Existing Deals")
+            cols = st.columns(2)
+            for i, (d, v) in enumerate(deals.items()):
+                with cols[i % 2]:
+                    items_str = ", ".join(v["items"])
+                    st.markdown(f"<div class='item-card'><h5>{d}</h5><p>{items_str}</p><b>${v['price']:.2f}</b></div>", unsafe_allow_html=True)
